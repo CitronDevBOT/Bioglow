@@ -282,7 +282,7 @@ Reply with ONLY JSON, no extra words, like:
     if (!res.ok) throw new Error(await errorText(res));
     const data = await res.json();
     const text = data.choices[0].message.content || "";
-    if (!text.includes("{")) throw new Error("the AI sent back no answer. Try again, or try another model");
+    if (!text.includes("{")) throw new Error("the AI sent back no answer. Please try again");
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     const esc = t => String(t).replace(/</g, "&lt;");
     $("actions").innerHTML = (j.actions || []).map(a => `<li>${esc(a)}</li>`).join("");
