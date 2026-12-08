@@ -34,10 +34,12 @@ const SAMPLE_CSV = `Time_ms,SoilMoisture,Temp_C,Humidity_Pct,LightLevel,PumpStat
 120000,562,19.9,60.0,0,OFF`;
 
 const $ = id => document.getElementById(id);
-// Keys copied from docs can carry smart quotes / invisible characters that are
-// illegal in an HTTP header, so keep only printable ASCII before sending.
-const apiKey = () => $("key").value.replace(/[^\x20-\x7E]/g, "").trim();
+const AI_URL = "/api/chat";   // server-side proxy: the API key never reaches the page
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const errorText = async res => {
+  try { const j = await res.json(); return j.error || j.message || "API error " + res.status; }
+  catch (e) { return "API error " + res.status; }
+};
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 let headers = [], rows = [], summary = null, series = null, current = "score", lastHeaders = "", timer = null;
 
@@ -257,8 +259,6 @@ window.addEventListener("resize", () => series && (drawChart(), drawExtras()));
 /* ---------- 4. Llama AI ---------- */
 $("aiBtn").onclick = async () => {
   $("err").textContent = "";
-  const key = apiKey();
-  if (!key) { $("err").textContent = "Open “AI settings” at the bottom and paste your API key first."; return; }
   const s = summary;
   const prompt =
 `You are an ecologist helping a school project. A sensor station in a green space logged ${s.rows} readings over ${s.minutes} minutes. Rate how favorable the overall conditions were for local biodiversity (insects, pollinators, soil life, small animals).
@@ -273,13 +273,13 @@ Reply with ONLY JSON, no extra words, like:
 
   $("aiBtn").disabled = true; $("aiBtn").textContent = "Thinking…";
   try {
-    const res = await fetch($("url").value.trim(), {
+    const res = await fetch(AI_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: $("model").value.trim(), temperature: 0.2, max_tokens: 2000,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ temperature: 0.2, max_tokens: 2000,
                              messages: [{ role: "user", content: prompt }] })
     });
-    if (!res.ok) throw new Error("API error " + res.status + ": " + (await res.text()).slice(0, 150));
+    if (!res.ok) throw new Error(await errorText(res));
     const data = await res.json();
     const text = data.choices[0].message.content || "";
     if (!text.includes("{")) throw new Error("the AI sent back no answer. Try again, or try another model");
@@ -288,7 +288,7 @@ Reply with ONLY JSON, no extra words, like:
     $("actions").innerHTML = (j.actions || []).map(a => `<li>${esc(a)}</li>`).join("");
     $("animals").innerHTML = (j.animals || []).map(a => `<span>🐾 ${esc(a)}</span>`).join("");
     $("aiCard").classList.toggle("hide", !(j.actions || j.animals));
-    show(clamp(Math.round(+j.score), 0, 100), j.reason, j.tip, "Scored by AI (" + $("model").value.trim() + ") from your CSV summary.");
+    show(clamp(Math.round(+j.score), 0, 100), j.reason, j.tip, "Scored by AI from your CSV summary.");
   } catch (e) {
     $("err").textContent = "Could not get an AI score (" + e.message + "). Showing the formula score instead.";
     show(summary.score, "", "", "Made from your CSV with a simple formula (no AI).");
@@ -427,22 +427,20 @@ function bubble(role, text) {
 }
 async function sendChat(text) {
   text = text.trim(); if (!text) return;
-  const key = apiKey();
   bubble("user", text); $("chatIn").value = "";
-  if (!key) { bubble("bot", "I need your API key first. Open “⚙️ AI settings” at the bottom of the page and paste it there."); return; }
   chatHistory.push({ role: "user", content: text });
   const wait = bubble("bot wait", "Thinking…");
   const system = "You are Bio Bot, a friendly helper for a school student's biodiversity project (a sensor station in a green space). Use simple, easy words. Keep answers under 120 words. " +
     (summary ? "The student's sensor data and score: " + JSON.stringify(summary) + ". Ideal ranges: temperature 15-28 C, humidity 40-70%, light 40-80%, soil moisture 30-60%." : "The student has not loaded any data yet.");
   $("chatSend").disabled = true;
   try {
-    const res = await fetch($("url").value.trim(), {
+    const res = await fetch(AI_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: $("model").value.trim(), temperature: 0.6, max_tokens: 2000,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ temperature: 0.6, max_tokens: 2000,
                              messages: [{ role: "system", content: system }, ...chatHistory.slice(-12)] })
     });
-    if (!res.ok) throw new Error("API error " + res.status + ": " + (await res.text()).slice(0, 150));
+    if (!res.ok) throw new Error(await errorText(res));
     const data = await res.json();
     const reply = (data.choices[0].message.content || "").trim() || "I had no answer. Please try again.";
     chatHistory.push({ role: "assistant", content: reply });
