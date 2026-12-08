@@ -141,7 +141,7 @@
   <!-- CHATBOT -->
   <section class="card chat">
     <h2>💬 Chat with Bio Bot</h2>
-    <p class="mini">Ask about your data, wildlife, or your project. It uses the key in “AI settings” below.</p>
+    <p class="mini">Ask about your data, wildlife, or your project. AI answers are handled securely by the app's server.</p>
     <div class="chips" id="chatChips">
       <button class="alt" data-q="Why is my score what it is?">Why is my score what it is?</button>
       <button class="alt" data-q="How can I help bees and butterflies here?">Help bees and butterflies</button>
@@ -151,16 +151,6 @@
     <div class="chatbar"><input type="text" id="chatIn" placeholder="Type your question and press Enter…" autocomplete="off"><button id="chatSend">Send</button></div>
   </section>
 
-  <details class="card">
-    <summary>⚙️ AI settings</summary>
-    <p class="mini">Works with any “OpenAI-style” chat API (Groq, OpenRouter, Together, Ollama…). Type any model name your service offers, including Llama models. Your key is only sent to the address below. Never share this page with your key typed in.</p>
-    <label for="url">API address</label>
-    <input type="text" id="url" value="https://api.groq.com/openai/v1/chat/completions">
-    <label for="model">Model name</label>
-    <input type="text" id="model" value="openai/gpt-oss-120b">
-    <label for="key">API key</label>
-    <input type="password" id="key" placeholder="paste your key here" autocomplete="off">
-  </details>
 </main>
 
 <footer>Bio Glow · a biodiversity sensor project for the FLL innovation challenge</footer>
