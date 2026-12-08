@@ -167,8 +167,7 @@ function calculate() {
     ["Time covered", s.minutes + " min"],
     ["Time in unsafe zone", s.unsafe + "%"],
     ["Best / worst reading", Math.round(Math.max(...scores)) + " / " + Math.round(Math.min(...scores))],
-    ["Temperature range", s.temp.min + " – " + s.temp.max + " °C"],
-    ["Pump was ON", s.pumpOn === null ? "–" : s.pumpOn + "%"]
+    ["Temperature range", s.temp.min + " – " + s.temp.max + " °C"]
   ].map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join("");
 
   $("results").classList.remove("hide");
