@@ -34,6 +34,9 @@ const SAMPLE_CSV = `Time_ms,SoilMoisture,Temp_C,Humidity_Pct,LightLevel,PumpStat
 120000,562,19.9,60.0,0,OFF`;
 
 const $ = id => document.getElementById(id);
+// Keys copied from docs can carry smart quotes / invisible characters that are
+// illegal in an HTTP header, so keep only printable ASCII before sending.
+const apiKey = () => $("key").value.replace(/[^\x20-\x7E]/g, "").trim();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 let headers = [], rows = [], summary = null, series = null, current = "score", lastHeaders = "", timer = null;
@@ -167,8 +170,7 @@ function calculate() {
     ["Time covered", s.minutes + " min"],
     ["Time in unsafe zone", s.unsafe + "%"],
     ["Best / worst reading", Math.round(Math.max(...scores)) + " / " + Math.round(Math.min(...scores))],
-    ["Temperature range", s.temp.min + " – " + s.temp.max + " °C"],
-    ["Pump was ON", s.pumpOn === null ? "–" : s.pumpOn + "%"]
+    ["Temperature range", s.temp.min + " – " + s.temp.max + " °C"]
   ].map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join("");
 
   $("results").classList.remove("hide");
@@ -255,7 +257,7 @@ window.addEventListener("resize", () => series && (drawChart(), drawExtras()));
 /* ---------- 4. Llama AI ---------- */
 $("aiBtn").onclick = async () => {
   $("err").textContent = "";
-  const key = $("key").value.trim();
+  const key = apiKey();
   if (!key) { $("err").textContent = "Open “AI settings” at the bottom and paste your API key first."; return; }
   const s = summary;
   const prompt =
@@ -425,7 +427,7 @@ function bubble(role, text) {
 }
 async function sendChat(text) {
   text = text.trim(); if (!text) return;
-  const key = $("key").value.trim();
+  const key = apiKey();
   bubble("user", text); $("chatIn").value = "";
   if (!key) { bubble("bot", "I need your API key first. Open “⚙️ AI settings” at the bottom of the page and paste it there."); return; }
   chatHistory.push({ role: "user", content: text });
